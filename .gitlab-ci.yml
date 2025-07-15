@@ -1,60 +1,56 @@
 workflow:
-  rules:
-    - if: $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != "staging" && $CI_COMMIT_BRANCH != "production" && $CI_PIPELINE_SOURCE != "merge_request_event"
-      when: never
-    - when: always
+    rules:
+        - if: $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != "staging" && $CI_COMMIT_BRANCH != "production" && $CI_PIPELINE_SOURCE != "merge_request_event"
+          when: never
+        - when: always
 
 variables:
-  IMAGE_NAME: "hub.osdec.gov.my/git-training/ali-vcard-portfolio"
-  IMAGE_PORT: 80
-  HOST_PORT: 8080
-  CONTAINER_NAME: "vcard-portfolio"
+    IMAGE_NAME: "hub.osdec.gov.my/git-training/ali-vcard-portfolio"
+    IMAGE_PORT: 80
+    HOST_PORT: 8000
+    CONTAINER_NAME: "vcard-portfolio"
 
 stages:
-  - build
-  - test
-  - deploy
+    - build
+    - test
+    - deploy
 
 build_image:
-  stage: build
-  script:
-    - docker build -t ${IMAGE_NAME}:latest .
-    - echo "Build complete."
-  tags:
-    - shell
+    stage: build
+    script:
+        - docker build -t ${IMAGE_NAME}:latest .
+        - echo "Build complete."
+    tags:
+        - shell
 
 push_image:
-  stage: build
-  needs:
-    - build_image
-  script:
-    - docker login https://hub.osdec.gov.my -u $HARBOR_USER -p $HARBOR_TOKEN
-    - docker push ${IMAGE_NAME}:latest
-    - echo "Image pushed to image registry."
-  tags:
-    - shell
+    stage: build
+    needs:
+        - build_image
+    script:
+        - docker login https://hub.osdec.gov.my -u $HARBOR_USER -p $HARBOR_TOKEN
+        - docker push ${IMAGE_NAME}:latest
+        - echo "Image pushed to image registry."
+    tags:
+        - shell
 
-unit-test:
-  stage: test
-  script:
-    - echo 'Run dummy testing here...'
-    - echo 'Testing completed'
-  tags:
-    - shell
+unit_test:
+    stage: test
+    script:
+        - echo 'Run dummy testing here...'
+        - echo 'Testing completed'
+    tags:
+        - shell
 
 deploy_app:
-  stage: deploy
-  needs:
-    - push_image
-  script:
-    - docker stop ${CONTAINER_NAME} 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
-    - docker rm ${CONTAINER_NAME} 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
-    - docker run -d -p 8000:80 --restart unless-stopped --name $CONTAINER_NAME ${IMAGE_NAME}:latest
-    - docker container prune -f 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
-    - docker image prune -af 22> 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
-  tags:
-    - shell
-
-
-
-
+    stage: deploy
+    needs:
+        - push_image
+    script:
+        - docker stop ${CONTAINER_NAME} 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
+        - docker rm ${CONTAINER_NAME} 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
+        - docker run -d -p 8000:80 --restart unless-stopped --name $CONTAINER_NAME ${IMAGE_NAME}:latest
+        - docker container prune -f 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
+        - docker image prune -af 22> 2> $null; if ($LASTEXITCODE -ne 0) { exit 0 }
+    tags:
+        - shell
